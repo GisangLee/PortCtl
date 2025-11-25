@@ -1,20 +1,25 @@
 package cmd
 
 import (
+	"bytes"
+	_ "embed"
 	"fmt"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"os"
 	"strings"
 
 	"portctl/data"
-
-	_ "image/jpeg"
-	_ "image/png"
 
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/qeesung/image2ascii/convert"
 )
+
+//go:embed profile.jpeg
+var profileImage []byte
 
 // Styles
 var (
@@ -357,15 +362,17 @@ func renderHeader(p data.Profile, termWidth int) string {
 		imgWidth = 0
 	}
 	if imgWidth > 0 {
-		if _, err := os.Stat("profile.jpeg"); err == nil {
+		// Try to decode embedded image
+		img, _, err := image.Decode(bytes.NewReader(profileImage))
+		if err == nil {
 			convertOptions := convert.DefaultOptions
 			convertOptions.FixedWidth = imgWidth
 			convertOptions.FixedHeight = imgHeight
 			convertOptions.FitScreen = false
 			converter := convert.NewImageConverter()
-			art = converter.ImageFile2ASCIIString("profile.jpeg", &convertOptions)
+			art = converter.Image2ASCIIString(img, &convertOptions)
 		} else {
-			art = fmt.Sprintf("Image Error: %v\n", err) + `
+			art = `
    __
   /  \\
   |  |
