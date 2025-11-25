@@ -128,11 +128,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if m.impressiveCursor > 0 {
 					m.impressiveCursor--
 				}
+				m.viewport.SetContent(m.getDetailContent())
 				return m, nil
 			case "down", "j":
 				if m.impressiveCursor < len(m.profile.ImpressiveExperiences)-1 {
 					m.impressiveCursor++
 				}
+				m.viewport.SetContent(m.getDetailContent())
 				return m, nil
 			case "enter", " ":
 				m.state = viewImpressiveDetail
@@ -161,9 +163,17 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "pgdown":
 				m.viewport.PageDown()
 			case "esc", "backspace", "b":
-				m.state = viewMenu
-				m.setMenuContent()
-				m.viewport.GotoTop()
+				// For impressive detail view, go back to impressive list
+				if m.state == viewImpressiveDetail {
+					m.state = viewImpressive
+					m.viewport.SetContent(m.getDetailContent())
+					m.viewport.GotoTop()
+				} else {
+					// For other detail views, go back to main menu
+					m.state = viewMenu
+					m.setMenuContent()
+					m.viewport.GotoTop()
+				}
 				return m, nil
 			case "ctrl+c", "q":
 				return m, tea.Quit
@@ -355,7 +365,7 @@ func renderHeader(p data.Profile, termWidth int) string {
 			converter := convert.NewImageConverter()
 			art = converter.ImageFile2ASCIIString("profile.jpeg", &convertOptions)
 		} else {
-			art = `
+			art = fmt.Sprintf("Image Error: %v\n", err) + `
    __
   /  \\
   |  |
